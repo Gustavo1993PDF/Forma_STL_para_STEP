@@ -1,0 +1,78 @@
+VALIDAÇÃO — FORMA STL PARA STEP COM TRUEFORM
+Motor: stl2step 1.11.0 (binário Windows com bibliotecas OpenCascade)
+Modo: TrueForm, tolerância automática, saída STEP AP214 em milímetros.
+
+TESTE DE GEOMETRIA GERADA NO OPENCASCADE
+Fonte: tests/mesh/seamed_cylinder.step do projeto do motor. O arquivo foi
+criado com BRepPrimAPI_MakeCylinder(10, 30) e STEPControl_Writer; depois foi
+remalhado pelo leitor OpenCascade incluído no próprio motor.
+- Entrada STL: 176 triângulos.
+- STEP resultante: 1 sólido, 2 planos e 1 cilindro, 0 faces facetadas.
+- Casca fechada; exportação e verificação terminaram com código 0.
+- STEP: 6.634 bytes.
+
+TESTES DE PEÇAS MECÂNICAS
+- Cubo, 12 triângulos: 6 planos, 1 sólido, 0 faces facetadas, código 0.
+- handle-lock, 908 triângulos: 20 planos, 15 cilindros, 35 faces STEP,
+  0 faces facetadas, 1 sólido fechado, 0 avisos, código 0.
+- handle-pickup, 3.338 triângulos: 18 planos, 51 cilindros, 6 toros,
+  6 filetes e 96 faces facetadas; 180 faces STEP no total, 1 sólido fechado.
+  O motor emitiu 6 avisos e escreveu o STEP; código 2 indica saída com avisos.
+
+MINIBABYCAT.STL ENVIADO PARA ESTA TAREFA
+- 62.244 triângulos. A tentativa TrueForm levou 293,45 s, reverteu a peça para
+  malha facetada e falhou ao reler o STEP; o arquivo resultante tinha 0 bytes.
+- O fallback facetado do conversor gerou um STEP de 24.957.472 bytes.
+- OpenCascade reimportou esse STEP e remalhou os 62.244 triângulos; código 0.
+- Resultado utilizável como B-rep facetado, sem superfícies analíticas
+  confirmadas para essa forma orgânica.
+
+SKULL BOWL.STL ENVIADO PARA ESTA TAREFA
+- 1.000.058 triângulos, 50.002.984 bytes.
+- A tentativa TrueForm ultrapassou 2 minutos sem concluir e foi interrompida
+  durante a validação. Não há STEP validado para este arquivo.
+- A prévia binária foi implementada para até 1,2 milhão de triângulos e 64 MB;
+  o Skull Bowl está dentro desses limites. Arestas aparecem por padrão e as
+  normais podem ser ativadas na aba de prévia. A renderização visual no
+  navegador não foi verificada nesta sessão.
+- O motor local recebe o arquivo diretamente. A saída de um STL dessa dimensão
+  ainda pode levar muito tempo e produzir um STEP muito grande.
+
+FLUXO LOCAL
+- Verificado GET /health do servidor local e POST /convert com o cubo.
+- O endpoint devolveu STEP (15.426 bytes), com cabeçalho de estatísticas.
+- PowerShell e JavaScript passaram pela análise sintática.
+
+INTERPRETAÇÃO
+O motor recupera superfícies analíticas quando consegue certificar a região.
+Regiões não reconhecidas ou orgânicas continuam facetadas. O fallback mantém
+um caminho para obter um B-rep válido em arquivos menores, mas não converte a
+árvore original de esboços e cotas.
+
+FERRAMENTAS DE EDIÇÃO DA PRÉVIA
+- Foram adicionados corte planar em X/Y/Z com exportação STL, exportação de
+  seção DXF em segmentos de linha, adição de outro STL como corpo independente
+  e remoção de corpos/superfícies desconectados.
+- Disponíveis para malhas carregadas no modo detalhado, até 300 mil triângulos.
+  O corte não tampa a superfície; a composição não executa união booleana.
+- O código JavaScript foi conferido sintaticamente antes destas ferramentas;
+  a interação no navegador e os arquivos DXF/STL editados ainda precisam de
+  validação visual/abertura em CAD.
+- A visualização das faces CAD do STEP gerado e medição ponto a ponto não foram
+  verificadas nesta sessão.
+- A prévia STEP foi implementada com o modo `--mesh` do motor, que reimporta o
+  B-rep e exporta malha de exibição mais arestas geométricas B-rep. O seletor
+  alterna STL original/STEP gerado; arestas CAD são destacadas em laranja.
+  A abertura visual no navegador ainda precisa de conferência manual.
+
+
+REVALIDAÇÃO COM pei.stl ENVIADO PELO USUÁRIO
+- Entrada: 8.012 triângulos; dimensões 245 × 30 × 23 mm.
+- TrueForm gerou 1 sólido fechado, 412 faces B-rep e 0 faces facetadas.
+- Contagem STEP: 372 superfícies PLANE e 40 CYLINDRICAL_SURFACE;
+  B_SPLINE_SURFACE, CONICAL_SURFACE e TOROIDAL_SURFACE: 0.
+- Exportação terminou em 18,10 s com paralelismo automático e sem a releitura
+  redundante de validação. A reimportação para gerar a prévia concluiu com
+  código 0: 412 faces, 1.218 arestas e 3.854 triângulos de visualização.
+- O motor registrou avisos de interseção de algumas arestas; as faces analíticas
+  permaneceram no STEP e a peça foi reconhecida como sólido fechado.

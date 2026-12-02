@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f6fb">
+<meta name="description" content="Conversor local de arquivos STL para STEP com interface em HTML.">
+<title>Forma — Conversor STL para STEP</title>
+<style>
+:root{--bg:#f4f6fb;--ink:#182335;--muted:#69778b;--line:#e1e7f0;--blue:#1769e8;--blue2:#0d4fbe;--pale:#eaf2ff;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{max-width:1000px;margin:auto;padding:0 28px}
+.top{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:800 22px var(--display);letter-spacing:-1.1px;color:inherit;text-decoration:none}
+.brand-mark{width:29px;height:29px;background:var(--blue);color:#fff;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:17px}
+.local-pill{border:1px solid #cfdcf0;color:#536a8a;border-radius:99px;padding:6px 10px;font:10px var(--mono);letter-spacing:.6px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.local-pill:before{content:'';width:6px;height:6px;border-radius:50%;background:#65b976}
+.main{max-width:860px;margin:50px auto 0}
+.heading{text-align:center;margin-bottom:30px}
+.eyebrow{font:10px var(--mono);letter-spacing:1.3px;text-transform:uppercase;color:#627b9f}
+.heading h1{font:700 clamp(34px,5vw,48px)/1.12 var(--display);letter-spacing:-2px;margin:10px 0}
+.heading p{color:var(--muted);font-size:14px;margin:0}
+.converter{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 8px 28px #173a6c0a}
+.upload-card{padding:20px}
+.section-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.section-label strong{font:600 13px var(--display)}
+.step-number{font:10px var(--mono);color:#8896a9}
+.drop{min-height:190px;border:1.5px dashed #b8c9e0;border-radius:10px;background:#f9fbff;display:grid;place-items:center;text-align:center;padding:22px;transition:.18s}
+.drop.drag{border-color:var(--blue);background:#eef5ff}
+.upload-icon{height:44px;width:44px;border-radius:12px;background:var(--pale);display:grid;place-items:center;color:var(--blue);font-size:21px;margin:0 auto 11px}
+.drop h2{font:600 14px var(--display);margin:0 0 4px}
+.drop p{font-size:11px;color:#7d8a9d;margin:0 0 14px}
+.browse{color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.primary{border:0;background:var(--blue);color:#fff;border-radius:7px;padding:11px 17px;font-weight:600;font-size:12px;transition:.15s}
+.primary:hover{background:var(--blue2)}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+.primary:focus-visible,.remove:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.file-info{display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;margin-top:12px;border:1px solid #dce8f8;border-radius:8px;background:#f8fbff}
+.file-info.show{display:flex}
+.file-name{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.file-size{font:10px var(--mono);color:#7f8da0;margin-top:2px}
+.remove{border:0;background:transparent;color:#8793a3;font-size:19px;padding:3px 7px}
+.options{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;color:#44546b}
+.options select{border:1px solid #cfdcf0;border-radius:7px;padding:7px 9px;background:#fff;color:var(--ink);font-size:12px}
+.convert{width:100%;margin-top:14px;padding:13px}
+.file-note{font:10px var(--mono);color:#8c97a7;text-align:center;margin-top:12px}
+.progress{display:none;height:4px;border-radius:4px;background:#e4ecf8;margin-top:12px;overflow:hidden}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;background:var(--blue);transition:width .12s}
+.progress.indeterminate i{width:28%!important;animation:progress-slide 1.3s ease-in-out infinite alternate}
+@keyframes progress-slide{from{transform:translateX(-5%)}to{transform:translateX(260%)}}
+.preview{padding:19px;min-height:100%;display:flex;flex-direction:column}
+.model-view{flex:1;min-height:280px;border-radius:9px;background:radial-gradient(ellipse at 50% 42%,#f5f9ff,#e6eefa);overflow:hidden;position:relative}
+.model-view canvas{display:block;width:100%;height:100%;min-height:280px;touch-action:none;cursor:grab}
+.model-view canvas:active{cursor:grabbing}
+.preview-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#7d8da3;font-size:11px;pointer-events:none}
+.preview-empty svg{width:54px;height:46px;margin-bottom:10px;opacity:.65}
+.view-caption{display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);color:#7d8ba0;margin-top:11px;gap:8px}
+.view-caption b{font-weight:400;color:#5f7391;white-space:nowrap}
+.mesh-toggles{display:flex;align-items:center;gap:10px;white-space:nowrap;color:#53647b}
+.mesh-toggles label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.mesh-toggles input{margin:0;accent-color:var(--blue)}
+.mesh-tools{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);display:grid;gap:9px;font-size:11px;color:#53647b}
+.mesh-tools-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.view-mode{border:1px solid #cfdcf0;border-radius:6px;padding:5px;background:#fff;color:#315b92;font-size:11px}
+.mesh-tools select,.mesh-tools input[type=range]{accent-color:var(--blue)}
+.mesh-tools select{border:1px solid #cfdcf0;border-radius:6px;padding:5px;background:#fff;color:var(--ink)}
+.mesh-tools input[type=range]{flex:1;min-width:110px}
+.tool-button{border:1px solid #cfdcf0;border-radius:6px;padding:6px 9px;background:#fff;color:#315b92;font-size:11px;font-weight:600}
+.tool-button:hover{background:#eef5ff}
+.tool-button:disabled{opacity:.5;cursor:not-allowed}
+.status{display:none;margin-top:13px;border-radius:8px;padding:11px 12px;font-size:12px;line-height:1.5}
+.status.show{display:block}
+.status.info{background:#eef5ff;color:#315b92}
+.status.error{background:#fff0ef;color:#a64038}
+.status.success{background:#eff8ec;color:#3e7138}
+.status.warn{background:#fff8e6;color:#8a6410}
+.report{display:none;margin:12px 0 0;padding:0;list-style:none;font-size:11px;color:#51627a;border:1px solid #e3eaf4;border-radius:8px;background:#fbfdff}
+.report.show{display:block}
+.report li{display:flex;justify-content:space-between;gap:10px;padding:6px 11px;border-bottom:1px solid #edf1f7}
+.report li:last-child{border-bottom:0}
+.report b{font:500 11px var(--mono);color:#2c3e57;text-align:right}
+.disclaimer{margin-top:17px;padding:13px 15px;border:1px solid #e3e8ef;border-radius:9px;background:#ffffff9c;color:#677588;font-size:11px;line-height:1.65}
+.disclaimer b{color:#43536a}
+.footer{display:flex;justify-content:space-between;gap:15px;margin:43px 0 20px;padding-top:15px;border-top:1px solid var(--line);color:#7f8b9c;font-size:11px}
+.footer strong{color:#596a81;font-weight:600}
+.hidden{display:none!important}
+@media(max-width:700px){.app{padding:0 17px}.top{height:66px}.main{margin-top:37px}.converter{grid-template-columns:1fr}.preview{min-height:320px}.footer{margin-top:29px;flex-direction:column;gap:5px}.heading h1{letter-spacing:-1.5px}}
+</style>
+</head>
+<body>
+<header class="app top"><a class="brand" href="#" aria-label="Forma, página inicial"><span class="brand-mark">f</span>forma</a><span class="local-pill">Conversão no computador</span></header>
+<main class="app main">
+  <div class="heading"><div class="eyebrow">Conversor de arquivos 3D</div><h1>STL <span style="color:var(--blue)">→</span> STEP</h1><p>Envie seu modelo STL e baixe a versão STEP para abrir no seu programa CAD.</p></div>
+  <section class="converter" aria-label="Conversor STL para STEP">
+    <div class="card upload-card">
+      <div class="section-label"><strong>Arquivo de origem</strong><span class="step-number">ETAPA 01</span></div>
+      <div class="drop" id="dropzone"><div>
+        <div class="upload-icon">↑</div>
+        <h2>Arraste seu arquivo STL até aqui</h2>
+        <p>ou <label class="browse" for="fileInput">selecione no computador</label></p>
+        <button class="primary" type="button" id="browseBtn">Selecionar arquivo</button>
+        <input id="fileInput" type="file" accept=".stl,model/stl" hidden>
+        <div class="file-note">STL binário ou texto · até 200 MB · prévia detalhada até 300 mil triângulos</div>
+      </div></div>
+      <div class="file-info" id="fileInfo"><div><div class="file-name" id="fileName"></div><div class="file-size" id="fileSize"></div></div><button class="remove" type="button" id="removeFile" aria-label="Remover arquivo">×</button></div>
+      <ul class="report" id="report" aria-label="Resumo da malha"></ul>
+      <div class="options"><label for="unit">Unidade do STL</label>
+        <select id="unit"><option value="1">Milímetros (mm)</option><option value="10">Centímetros (cm)</option><option value="1000">Metros (m)</option><option value="25.4">Polegadas (in)</option></select></div>
+      <button class="primary convert" id="convertBtn" type="button" disabled>Converter para STEP <span aria-hidden="true">→</span></button>
+      <div class="progress" id="progress"><i id="bar"></i></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+    <aside class="card preview">
+      <div class="section-label"><strong>Prévia da peça</strong><select id="viewMode" class="view-mode" aria-label="Modelo mostrado na prévia" disabled><option value="stl">STL original</option><option value="step">STEP gerado</option></select><span class="step-number" id="previewStats">AGUARDANDO STL</span></div>
+      <div class="model-view">
+        <canvas id="modelCanvas" aria-label="Prévia 3D do modelo STL"></canvas>
+        <div class="preview-empty" id="previewEmpty"><div><svg viewBox="0 0 64 52" fill="none"><path d="m6 17 26-13 26 13-26 14L6 17Z" stroke="currentColor" stroke-width="2"/><path d="M6 17v20l26 12V31M32 31v18l26-12V17" stroke="currentColor" stroke-width="2"/></svg><br>A peça aparecerá aqui após selecionar o STL</div></div>
+      </div>
+      <div class="view-caption"><span>Arraste: girar · Shift/botão direito: mover · roda: zoom</span><div class="mesh-toggles"><label><input id="showEdges" type="checkbox" checked title="Mostrar os triângulos da malha STL; na prévia STEP, a malha serve apenas para exibição"> Triângulos</label><label><input id="showNormals" type="checkbox" title="Mostrar a direção da normal de cada triângulo da malha de exibição"> Normais</label></div><b>3D</b></div>
+      <div class="mesh-tools" id="meshTools">
+        <div class="mesh-tools-row"><strong>Corte / seção</strong><select id="sectionAxis" aria-label="Eixo do corte"><option value="0">Plano X</option><option value="1">Plano Y</option><option value="2">Plano Z</option></select><input id="sectionPosition" type="range" min="0" max="1000" value="500" aria-label="Posição do plano"><span id="sectionValue">—</span></div>
+        <div class="mesh-tools-row"><label for="keepSide">Manter após cortar</label><select id="keepSide"><option value="positive">lado positivo</option><option value="negative">lado negativo</option></select><button class="tool-button" id="cutDownload" type="button" disabled>Cortar e baixar STL</button><button class="tool-button" id="sectionDownload" type="button" disabled>Baixar seção DXF</button></div>
+        <div class="mesh-tools-row"><button class="tool-button" id="addMesh" type="button" disabled>Adicionar STL como elemento</button><select id="removeElement" aria-label="Elemento para remover" disabled><option value="">Elemento</option></select><button class="tool-button" id="removeElementBtn" type="button" disabled>Remover elemento</button><input id="addMeshInput" type="file" accept=".stl,model/stl" hidden></div>
+        <div class="mesh-tools-row" id="meshToolNote">As dimensões do modelo aparecem no resumo da malha.</div>
+      </div>
+    </aside>
+  </section>
+<div class="disclaimer"><b>Reconstrução geométrica:</b> o motor tenta recuperar superfícies analíticas (planos, cilindros, cones e filetes; alguns toros e esferas quando a geometria permite). Regiões que não passam na verificação de ajuste continuam como faces facetadas para preservar a peça. A tolerância é definida automaticamente. O STEP contém geometria B-rep editável no CAD, mas não recria a árvore paramétrica original. Peças abertas podem sair como cascas e serão sinalizadas.</div>
+</main>
+<footer class="app footer"><span>Conversor local STL para STEP · nenhum arquivo sai do seu computador</span><strong>Feito pelo Técnico em Edificações Gustavo Pereira de Freitas</strong></footer>
+
+<script>
+'use strict';
+const MAX_TRIS=300000, MAX_PREVIEW_TRIS=1200000, MAX_PREVIEW_BYTES=64*1024*1024, MAX_BYTES=200*1024*1024, MAX_VOID_TEST=40;
+const $=id=>document.getElementById(id);
+const input=$('fileInput'),drop=$('dropzone'),fileInfo=$('fileInfo'),convertBtn=$('convertBtn'),statusBox=$('status'),canvas=$('modelCanvas'),report=$('report'),progress=$('progress'),bar=$('bar'),showEdges=$('showEdges'),showNormals=$('showNormals'),previewEmpty=$('previewEmpty'),previewEmptyDefault=$('previewEmpty').innerHTML;
+let selectedFile=null,model=null,busy=false;
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function setStatus(msg,type='info'){statusBox.textContent=msg;statusBox.className='status show '+type}
+function clearStatus(){statusBox.className='status'}
+function setProgress(p){progress.classList.toggle('show',p!=null);progress.classList.toggle('indeterminate',p!=null&&p<.9);if(p!=null)bar.style.width=Math.round(p*100)+'%'}
+const fmt=(n,d=2)=>n.toLocaleString('pt-BR',{maximumFractionDigits:d});
+
+/* ───────────── Leitura do STL ───────────── */
+function readTriangles(buffer){
+  const len=buffer.byteLength,dv=new DataView(buffer);
+  let binary=false,n=0;
+  if(len>=84){
+    n=dv.getUint32(80,true);
+    const head=new TextDecoder().decode(new Uint8Array(buffer,0,5)).toLowerCase();
+    // binário exato, ou binário com bytes extras no fim (cabeçalho não começa com "solid")
+    binary=(84+n*50===len)||(head!=='solid'&&n>0&&84+n*50<=len);
+  }
+  if(binary){
+    if(n>MAX_TRIS)throw Error(`Este STL tem ${fmt(n,0)} triângulos; o limite é ${fmt(MAX_TRIS,0)}.`);
+    const raw=new Float64Array(n*9);
+    for(let i=0;i<n;i++){const off=84+i*50+12;for(let j=0;j<9;j++)raw[i*9+j]=dv.getFloat32(off+j*4,true)}
+    return raw;
+  }
+  const text=new TextDecoder().decode(buffer),re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi,vals=[];let m;
+  while((m=re.exec(text))!==null){
+    vals.push(parseFloat(m[1]),parseFloat(m[2]),parseFloat(m[3]));
+    if(vals.length>MAX_TRIS*9)throw Error(`Este STL passa de ${fmt(MAX_TRIS,0)} triângulos, o limite desta versão.`);
+  }
+  if(vals.length%9)throw Error('O STL ASCII terminou com uma face incompleta.');
+  return Float64Array.from(vals);
+}
+
+// Solda vértices coincidentes, descarta triângulos degenerados e compacta os índices.
+function buildMesh(raw){
+  const n=raw.length/9;
+  if(!n)throw Error('Não encontrei triângulos válidos neste STL.');
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<raw.length;i+=3)for(let k=0;k<3;k++){
+    const c=raw[i+k];if(!Number.isFinite(c))throw Error('O STL contém coordenadas inválidas.');
+    if(c<min[k])min[k]=c;if(c>max[k])max[k]=c;
+  }
+  const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2]);
+  if(!(span>0))throw Error('A peça não tem dimensões válidas.');
+  const tol=span*1e-6,map=new Map(),pos=[],idx=[];let degenerate=0;
+  const id=(x,y,z)=>{
+    const key=Math.round((x-min[0])/tol)+','+Math.round((y-min[1])/tol)+','+Math.round((z-min[2])/tol);
+    let r=map.get(key);if(r===undefined){r=pos.length/3;map.set(key,r);pos.push(x,y,z)}return r;
+  };
+  for(let i=0;i<n;i++){
+    const o=i*9,a=id(raw[o],raw[o+1],raw[o+2]),b=id(raw[o+3],raw[o+4],raw[o+5]),c=id(raw[o+6],raw[o+7],raw[o+8]);
+    if(a===b||b===c||a===c){degenerate++;continue}
+    const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-pos[a*3+2],
+          vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-pos[a*3+2];
+    if(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)<=tol*tol){degenerate++;continue}
+    idx.push(a,b,c);
+  }
+  if(!idx.length)throw Error('A malha não contém faces utilizáveis.');
+  // compacta (remove vértices que só pertenciam a triângulos descartados)
+  const remap=new Int32Array(pos.length/3).fill(-1),v=[];
+  const t=new Uint32Array(idx.length);
+  for(let i=0;i<idx.length;i++){let r=remap[idx[i]];if(r<0){r=v.length/3;remap[idx[i]]=r;const p=idx[i]*3;v.push(pos[p],pos[p+1],pos[p+2])}t[i]=r}
+  const V=Float64Array.from(v),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<V.length;i+=3)for(let k=0;k<3;k++){if(V[i+k]<lo[k])lo[k]=V[i+k];if(V[i+k]>hi[k])hi[k]=V[i+k]}
+  return {v:V,t,min:lo,max:hi,span,degenerate,welded:raw.length/3-V.length/3};
+}
+
+/* ───────────── Análise topológica ─────────────
+   Separa a malha em corpos conectados, orienta as faces de cada corpo fechado
+   para fora, detecta cavidades internas e isola o que não é fechado. */
+function analyze(m){
+  const {v,t}=m,nt=t.length/3,nv=v.length/3;
+  const emap=new Map(),cnt=[],f1=[],d1=[],f2=[],d2=[],fe=new Int32Array(nt*3),parent=new Int32Array(nt);
+  for(let i=0;i<nt;i++)parent[i]=i;
+  const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
+  for(let f=0;f<nt;f++)for(let k=0;k<3;k++){
+    const a=t[f*3+k],b=t[f*3+(k+1)%3],key=a<b?a*nv+b:b*nv+a,dir=a<b?1:-1;
+    let e=emap.get(key);
+    if(e===undefined){e=cnt.length;emap.set(key,e);cnt.push(1);f1.push(f);d1.push(dir);f2.push(-1);d2.push(0)}
+    else{cnt[e]++;if(cnt[e]===2){f2[e]=f;d2[e]=dir}const ra=find(f),rb=find(f1[e]);if(ra!==rb)parent[ra]=rb}
+    fe[f*3+k]=e;
+  }
+  const comps=new Map();
+  for(let f=0;f<nt;f++){const r=find(f);let c=comps.get(r);if(!c)comps.set(r,c=[]);c.push(f)}
+  const t2=Uint32Array.from(t),flip=new Int8Array(nt).fill(-1),epsVol=m.span**3*1e-12;
+  const closed=[],surfaces=[];let nonManifoldEdges=0,openEdges=0;
+  for(let e=0;e<cnt.length;e++){if(cnt[e]===1)openEdges++;else if(cnt[e]>2)nonManifoldEdges++}
+  const tri=(f,i)=>[v[t2[f*3+i]*3],v[t2[f*3+i]*3+1],v[t2[f*3+i]*3+2]];
+  for(const faces of comps.values()){
+    let ok=true;
+    for(const f of faces){for(let k=0;k<3;k++)if(cnt[fe[f*3+k]]!==2){ok=false;break}if(!ok)break}
+    if(ok){ // orienta por busca em largura
+      const q=[faces[0]];flip[faces[0]]=0;
+      for(let i=0;i<q.length&&ok;i++){
+        const f=q[i];
+        for(let k=0;k<3;k++){
+          const e=fe[f*3+k],first=f1[e]===f,g=first?f2[e]:f1[e],df=first?d1[e]:d2[e],dg=first?d2[e]:d1[e],need=flip[f]^(df===dg?1:0);
+          if(flip[g]<0){flip[g]=need;q.push(g)}else if(flip[g]!==need){ok=false;break}
+        }
+      }
+    }
+    if(!ok){surfaces.push(faces);continue}
+    let vol=0;
+    for(const f of faces){
+      const a=tri(f,0),b=tri(f,1),c=tri(f,2),s=flip[f]?-1:1;
+      vol+=s*(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+    }
+    if(Math.abs(vol)<epsVol){surfaces.push(faces);continue}
+    const invert=vol<0;
+    for(const f of faces){
+      if((flip[f]===1)!==invert){const o=f*3,tmp=t2[o+1];t2[o+1]=t2[o+2];t2[o+2]=tmp}
+    }
+    closed.push({faces,volume:Math.abs(vol)});
+  }
+  // cavidades: profundidade de aninhamento ímpar = vazio do corpo que o contém
+  const solids=closed.map(c=>({faces:c.faces,volume:c.volume,voids:[]}));
+  let voidCount=0;
+  if(closed.length>1&&closed.length<=MAX_VOID_TEST){
+    const dirx=0.5773,diry=0.3027,dirz=0.7549;
+    const inside=(p,faces)=>{
+      let hits=0;
+      for(const f of faces){
+        const a=tri(f,0),b=tri(f,1),c=tri(f,2),
+          e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],
+          h=[diry*e2[2]-dirz*e2[1],dirz*e2[0]-dirx*e2[2],dirx*e2[1]-diry*e2[0]],
+          det=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];
+        if(Math.abs(det)<1e-18)continue;
+        const inv=1/det,s=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],u=inv*(s[0]*h[0]+s[1]*h[1]+s[2]*h[2]);
+        if(u<0||u>1)continue;
+        const qv=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]],
+          w=inv*(dirx*qv[0]+diry*qv[1]+dirz*qv[2]);
+        if(w<0||u+w>1)continue;
+        if(inv*(e2[0]*qv[0]+e2[1]*qv[1]+e2[2]*qv[2])>1e-12)hits++;
+      }
+      return hits%2===1;
+    };
+    const parents=solids.map((c,i)=>{
+      const p=tri(c.faces[0],0),owners=[];
+      solids.forEach((o,j)=>{if(j!==i&&o.volume>c.volume&&inside(p,o.faces))owners.push(j)});
+      return owners;
+    });
+    const isVoid=parents.map(o=>o.length%2===1);
+    const kept=[],mapIdx=new Map();
+    solids.forEach((c,i)=>{if(!isVoid[i]){mapIdx.set(i,kept.length);kept.push(c)}});
+    solids.forEach((c,i)=>{
+      if(!isVoid[i])return;
+      const owner=parents[i].filter(j=>!isVoid[j]).sort((a,b)=>solids[a].volume-solids[b].volume)[0];
+      if(owner===undefined){mapIdx.set(i,kept.length);kept.push(c);return}
+      kept[mapIdx.get(owner)].voids.push(c);voidCount++;
+    });
+    solids.length=0;solids.push(...kept);
+  }
+  const totalVolume=solids.reduce((s,c)=>s+c.volume-c.voids.reduce((x,y)=>x+y.volume,0),0);
+  return {t:t2,solids,surfaces,voidCount,openEdges,nonManifoldEdges,volume:totalVolume};
+}
+
+/* ───────────── Prévia 3D (WebGL) ───────────── */
+const gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+let glProg=null,glLineProg=null,bufP=null,bufN=null,bufB=null,bufV=null,bufCad=null,glCount=0,normalCount=0,cadEdgeCount=0,yaw=-.6,elev=.5,zoom=1,panX=0,panY=0,dragging=false,lastX=0,lastY=0,activeView='stl',stlShowEdges=true,stepPreviewData=null,stepMeshBytes=0,stepEdgeBytes=0;
+function initGL(){
+  if(!gl)return;
+  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s};
+  const derivatives=!!gl.getExtension('OES_standard_derivatives'),extension=derivatives?'#extension GL_OES_standard_derivatives : enable\n':'';
+  const vs=sh(gl.VERTEX_SHADER,`attribute vec3 aPos;attribute vec3 aNrm;uniform mat3 uR;uniform float uD,uF,uA;uniform vec2 uPan;varying vec3 vN;
+    attribute vec3 aBary;varying vec3 vBary;uniform float uShowEdges;
+    void main(){vec3 p=uR*aPos;vN=uR*aNrm;vBary=aBary;vec3 q=vec3(p.x+uPan.x,p.y+uPan.y,p.z-uD);float n=.1,f=50.;
+    gl_Position=vec4(q.x*uF/uA,q.y*uF,(q.z*(f+n)+2.*f*n)/(n-f),-q.z);}`);
+  const fs=sh(gl.FRAGMENT_SHADER,`${extension}precision mediump float;varying vec3 vN;varying vec3 vBary;uniform float uShowEdges;
+    void main(){vec3 n=normalize(vN);
+    float k=.30+.60*abs(dot(n,normalize(vec3(-.4,.5,.75))))+.22*abs(dot(n,normalize(vec3(.6,-.3,.4))));
+    vec3 base=vec3(.28,.55,.93);vec3 color=min(base*k+vec3(.05)*k,vec3(1.));float edge=0.;
+    if(uShowEdges>.5){
+    #ifdef GL_OES_standard_derivatives
+      vec3 fw=fwidth(vBary);vec3 line=smoothstep(vec3(0.),fw*1.35,vBary);edge=1.-min(min(line.x,line.y),line.z);
+    #else
+      edge=1.-smoothstep(0.,.025,min(min(vBary.x,vBary.y),vBary.z));
+    #endif
+    }
+    color=mix(color,vec3(.07,.13,.23),edge);gl_FragColor=vec4(color,1.);}`);
+  glProg=gl.createProgram();gl.attachShader(glProg,vs);gl.attachShader(glProg,fs);gl.linkProgram(glProg);
+  const lvs=sh(gl.VERTEX_SHADER,`attribute vec3 aPos;uniform mat3 uR;uniform float uD,uF,uA;uniform vec2 uPan;
+    void main(){vec3 p=uR*aPos;vec3 q=vec3(p.x+uPan.x,p.y+uPan.y,p.z-uD);float n=.1,f=50.;
+    gl_Position=vec4(q.x*uF/uA,q.y*uF,(q.z*(f+n)+2.*f*n)/(n-f),-q.z);}`),
+    lfs=sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec4 uColor;void main(){gl_FragColor=uColor;}`);
+  glLineProg=gl.createProgram();gl.attachShader(glLineProg,lvs);gl.attachShader(glLineProg,lfs);gl.linkProgram(glLineProg);
+  bufP=gl.createBuffer();bufN=gl.createBuffer();bufB=gl.createBuffer();bufV=gl.createBuffer();bufCad=gl.createBuffer();
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);gl.lineWidth(1.5);
+}
+function uploadMesh(m,t){
+  if(!gl)return;
+  cadEdgeCount=0;
+  const nt=t.length/3,P=new Float32Array(nt*9),N=new Float32Array(nt*9),B=new Float32Array(nt*9),V=new Float32Array(nt*6),c=[0,1,2].map(k=>(m.min[k]+m.max[k])/2),
+    r=Math.hypot(m.max[0]-m.min[0],m.max[1]-m.min[1],m.max[2]-m.min[2])/2||1,v=m.v;
+  for(let f=0;f<nt;f++){
+    const p=[0,1,2].map(i=>[0,1,2].map(k=>(v[t[f*3+i]*3+k]-c[k])/r));
+    const u=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],w=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]];
+    let nx=u[1]*w[2]-u[2]*w[1],ny=u[2]*w[0]-u[0]*w[2],nz=u[0]*w[1]-u[1]*w[0];const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    for(let i=0;i<3;i++){P.set(p[i],f*9+i*3);N[f*9+i*3]=nx;N[f*9+i*3+1]=ny;N[f*9+i*3+2]=nz}
+    B.set([1,0,0,0,1,0,0,0,1],f*9);
+    const center=[(p[0][0]+p[1][0]+p[2][0])/3,(p[0][1]+p[1][1]+p[2][1])/3,(p[0][2]+p[1][2]+p[2][2])/3],vo=f*6;
+    V.set(center,vo);V.set([center[0]+nx*.035,center[1]+ny*.035,center[2]+nz*.035],vo+3);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufP);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufN);gl.bufferData(gl.ARRAY_BUFFER,N,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufB);gl.bufferData(gl.ARRAY_BUFFER,B,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufV);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);
+  glCount=nt*3;
+  normalCount=nt*2;
+}
+// Prévia binária para malhas grandes: lê os triângulos sem criar mapa topológico.
+function uploadLargeBinaryPreview(buffer,nt,edgeBuffer=null){
+  if(!gl||nt>MAX_PREVIEW_TRIS)return false;
+  const dv=new DataView(buffer),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let f=0;f<nt;f++)for(let i=0;i<3;i++)for(let k=0;k<3;k++){
+    const x=dv.getFloat32(84+f*50+12+i*12+k*4,true);if(!Number.isFinite(x))throw Error('O STL contém coordenadas inválidas.');
+    if(x<lo[k])lo[k]=x;if(x>hi[k])hi[k]=x;
+  }
+  const cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2,cz=(lo[2]+hi[2])/2,r=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2||1,
+    P=new Float32Array(nt*9),N=new Float32Array(nt*9),B=new Float32Array(nt*9),V=new Float32Array(nt*6);
+  for(let f=0;f<nt;f++){
+    const o=84+f*50+12,b=f*9,
+      x0=(dv.getFloat32(o,true)-cx)/r,y0=(dv.getFloat32(o+4,true)-cy)/r,z0=(dv.getFloat32(o+8,true)-cz)/r,
+      x1=(dv.getFloat32(o+12,true)-cx)/r,y1=(dv.getFloat32(o+16,true)-cy)/r,z1=(dv.getFloat32(o+20,true)-cz)/r,
+      x2=(dv.getFloat32(o+24,true)-cx)/r,y2=(dv.getFloat32(o+28,true)-cy)/r,z2=(dv.getFloat32(o+32,true)-cz)/r,
+      ux=x1-x0,uy=y1-y0,uz=z1-z0,vx=x2-x0,vy=y2-y0,vz=z2-z0;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    P[b]=x0;P[b+1]=y0;P[b+2]=z0;P[b+3]=x1;P[b+4]=y1;P[b+5]=z1;P[b+6]=x2;P[b+7]=y2;P[b+8]=z2;
+    for(let i=0;i<3;i++){N[b+i*3]=nx;N[b+i*3+1]=ny;N[b+i*3+2]=nz}
+    B[b]=1;B[b+1]=0;B[b+2]=0;B[b+3]=0;B[b+4]=1;B[b+5]=0;B[b+6]=0;B[b+7]=0;B[b+8]=1;
+    const v=f*6,ax=(x0+x1+x2)/3,ay=(y0+y1+y2)/3,az=(z0+z1+z2)/3;
+    V[v]=ax;V[v+1]=ay;V[v+2]=az;V[v+3]=ax+nx*.035;V[v+4]=ay+ny*.035;V[v+5]=az+nz*.035;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufP);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufN);gl.bufferData(gl.ARRAY_BUFFER,N,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufB);gl.bufferData(gl.ARRAY_BUFFER,B,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufV);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);
+  cadEdgeCount=0;
+  if(edgeBuffer&&edgeBuffer.byteLength){const ev=new DataView(edgeBuffer),E=new Float32Array(edgeBuffer.byteLength/4);for(let i=0;i<E.length;i+=3)E[i]=(ev.getFloat32(i*4,true)-cx)/r,E[i+1]=(ev.getFloat32((i+1)*4,true)-cy)/r,E[i+2]=(ev.getFloat32((i+2)*4,true)-cz)/r;gl.bindBuffer(gl.ARRAY_BUFFER,bufCad);gl.bufferData(gl.ARRAY_BUFFER,E,gl.STATIC_DRAW);cadEdgeCount=E.length/3}
+  glCount=nt*3;normalCount=nt*2;draw();return true;
+}
+// distância da câmera: a peça (esfera de raio 1) sempre cabe, mesmo num painel estreito
+function camDist(){return 4/zoom/Math.min(1,canvas.clientWidth/Math.max(1,canvas.clientHeight))}
+function resetView(){yaw=-.6;elev=.5;zoom=1;panX=0;panY=0;draw()}
+function resizeCanvas(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));draw()}
+function draw(){
+  if(!gl||!glProg)return;
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(!glCount)return;
+  gl.useProgram(glProg);
+  const a=elev-Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  // R = Rx(a) · Rz(yaw), Z do STL fica para cima na tela; enviado em ordem de colunas
+  const R=[[cy,-sy,0],[ca*sy,ca*cy,-sa],[sa*sy,sa*cy,ca]],cols=new Float32Array([R[0][0],R[1][0],R[2][0],R[0][1],R[1][1],R[2][1],R[0][2],R[1][2],R[2][2]]);
+  const D=camDist(),F=1/Math.tan(17.5*Math.PI/180);
+  const setView=(program)=>{
+    gl.uniformMatrix3fv(gl.getUniformLocation(program,'uR'),false,cols);
+    gl.uniform1f(gl.getUniformLocation(program,'uD'),D);gl.uniform1f(gl.getUniformLocation(program,'uF'),F);
+    gl.uniform1f(gl.getUniformLocation(program,'uA'),canvas.width/canvas.height);gl.uniform2f(gl.getUniformLocation(program,'uPan'),panX,panY);
+  };
+  gl.useProgram(glProg);setView(glProg);gl.uniform1f(gl.getUniformLocation(glProg,'uShowEdges'),showEdges.checked?1:0);
+  for(const [name,buf] of [['aPos',bufP],['aNrm',bufN],['aBary',bufB]]){
+    const loc=gl.getAttribLocation(glProg,name);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,glCount);
+  if(showNormals.checked&&normalCount){
+    gl.useProgram(glLineProg);setView(glLineProg);
+    const loc=gl.getAttribLocation(glLineProg,'aPos');gl.enableVertexAttribArray(loc);
+    gl.bindBuffer(gl.ARRAY_BUFFER,bufV);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+    gl.uniform4f(gl.getUniformLocation(glLineProg,'uColor'),.92,.22,.12,1);gl.drawArrays(gl.LINES,0,normalCount);
+  }
+  if(activeView==='step'&&cadEdgeCount){gl.useProgram(glLineProg);setView(glLineProg);const loc=gl.getAttribLocation(glLineProg,'aPos');gl.enableVertexAttribArray(loc);gl.bindBuffer(gl.ARRAY_BUFFER,bufCad);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);gl.uniform4f(gl.getUniformLocation(glLineProg,'uColor'),.98,.55,.12,1);gl.drawArrays(gl.LINES,0,cadEdgeCount)}
+}
+showEdges.addEventListener('change',()=>{if(activeView==='stl')stlShowEdges=showEdges.checked;draw()});showNormals.addEventListener('change',draw);
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+  if(e.shiftKey||(e.buttons&2)){const k=2*camDist()*Math.tan(17.5*Math.PI/180)/canvas.clientHeight;panX+=dx*k;panY-=dy*k}
+  else{yaw+=dx*.009;elev=Math.max(-1.5,Math.min(1.5,elev+dy*.009))}
+  draw();
+});
+['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t,()=>dragging=false));
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('dblclick',resetView);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.3,Math.min(8,zoom*(e.deltaY<0?1.1:.91)));draw()},{passive:false});
+initGL();new ResizeObserver(resizeCanvas).observe(canvas);
+
+/* ───────────── Carregamento do arquivo ───────────── */
+function resetUI(){
+  selectedFile=null;model=null;glCount=0;normalCount=0;input.value='';fileInfo.classList.remove('show');report.classList.remove('show');convertBtn.disabled=true;
+  activeView='stl';stlShowEdges=true;showEdges.checked=true;
+  stepPreviewData=null;stepMeshBytes=0;stepEdgeBytes=0;$('viewMode').value='stl';$('viewMode').disabled=true;cadEdgeCount=0;
+  cutDownload.disabled=true;sectionDownload.disabled=true;addMesh.disabled=true;removeElement.disabled=true;removeElementBtn.disabled=true;$('meshToolNote').textContent='As dimensões do modelo aparecem no resumo da malha.';
+  $('previewStats').textContent='AGUARDANDO STL';previewEmpty.innerHTML=previewEmptyDefault;previewEmpty.classList.remove('hidden');clearStatus();setProgress(null);draw();
+}
+const sectionAxis=$('sectionAxis'),sectionPosition=$('sectionPosition'),sectionValue=$('sectionValue'),keepSide=$('keepSide'),cutDownload=$('cutDownload'),sectionDownload=$('sectionDownload'),addMesh=$('addMesh'),addMeshInput=$('addMeshInput'),removeElement=$('removeElement'),removeElementBtn=$('removeElementBtn');
+function allComponents(){return[...model.an.solids.map((x,i)=>({faces:[...x.faces,...x.voids.flatMap(v=>v.faces)],label:`Corpo ${i+1}`})),...model.an.surfaces.map((faces,i)=>({faces,label:`Superfície ${i+1}`}))]}
+function updateComponents(){removeElement.innerHTML='<option value="">Elemento</option>'+allComponents().map((x,i)=>`<option value="${i}">${x.label} · ${fmt(x.faces.length,0)} triângulos</option>`).join('');removeElement.disabled=false;removeElementBtn.disabled=true}
+removeElement.addEventListener('change',()=>removeElementBtn.disabled=!removeElement.value);
+function modelRaw(){const{mesh,an}=model,out=new Float64Array(an.t.length*3);for(let i=0;i<an.t.length;i++)for(let k=0;k<3;k++)out[i*3+k]=mesh.v[an.t[i]*3+k];return out}
+function binaryStl(raw,name){const nt=raw.length/9,buf=new ArrayBuffer(84+nt*50),dv=new DataView(buf);new TextEncoder().encodeInto(name,new Uint8Array(buf,0,80));dv.setUint32(80,nt,true);let o=84;for(let f=0;f<nt;f++){const p=Array.from({length:3},(_,i)=>[raw[f*9+i*3],raw[f*9+i*3+1],raw[f*9+i*3+2]]),u=p[1].map((x,k)=>x-p[0][k]),v=p[2].map((x,k)=>x-p[0][k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;for(const x of n)dv.setFloat32(o,x/l,true),o+=4;for(const q of p)for(const x of q)dv.setFloat32(o,x,true),o+=4;dv.setUint16(o,0,true);o+=2}return new File([buf],name+'.stl',{type:'model/stl'})}
+async function reloadFromRaw(raw,name){const mesh=buildMesh(raw),an=analyze(mesh);model={mesh,an};selectedFile=binaryStl(modelRaw(),name);$('fileName').textContent=selectedFile.name;$('fileSize').textContent=fmt(selectedFile.size/1048576)+' MB';$('previewStats').textContent=fmt(an.t.length/3,0)+' TRIÂNGULOS';previewEmpty.classList.add('hidden');uploadMesh(mesh,an.t);resetView();showReport();cutDownload.disabled=false;sectionDownload.disabled=false;addMesh.disabled=false;updateComponents();sectionPlane()}
+addMesh.addEventListener('click',()=>addMeshInput.click());
+addMeshInput.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(!model||model.deferred)throw Error('Esta malha não está disponível para edição.');if(!/\.stl$/i.test(f.name))throw Error('Escolha um arquivo STL.');const other=readTriangles(await f.arrayBuffer()),old=modelRaw();if((old.length+other.length)/9>MAX_TRIS)throw Error(`A combinação excede ${fmt(MAX_TRIS,0)} triângulos.`);const combined=new Float64Array(old.length+other.length);combined.set(old);combined.set(other,old.length);await reloadFromRaw(combined,selectedFile.name.replace(/\.stl$/i,'_combinado'));$('meshToolNote').textContent='STLs reunidos como elementos independentes; não é feita união booleana.';setStatus('Elemento STL adicionado. Se os corpos se sobrepõem, use uma união booleana no CAD.','info')}catch(err){setStatus(err.message||'Falha ao adicionar elemento STL.','error')}finally{e.target.value=''}});
+removeElementBtn.addEventListener('click',async()=>{try{const comps=allComponents(),remove=+removeElement.value;if(!comps[remove])throw Error('Selecione um elemento.');const keep=comps.filter((_,i)=>i!==remove),raw=new Float64Array(keep.reduce((n,c)=>n+c.faces.length*9,0));let p=0;for(const c of keep)for(const f of c.faces)for(let k=0;k<3;k++){const vi=model.an.t[f*3+k]*3;raw[p++]=model.mesh.v[vi];raw[p++]=model.mesh.v[vi+1];raw[p++]=model.mesh.v[vi+2]}if(!raw.length)throw Error('A malha precisa manter ao menos um elemento.');await reloadFromRaw(raw,selectedFile.name.replace(/\.stl$/i,'_editado'));$('meshToolNote').textContent='Elemento removido da malha atual.';setStatus('Elemento removido.','success')}catch(err){setStatus(err.message||'Falha ao remover elemento.','error')}});
+function sectionPlane(){if(!model||model.deferred)return null;const k=+sectionAxis.value,u=+$('unit').value,lo=model.mesh.min[k],hi=model.mesh.max[k],value=lo+(hi-lo)*(+sectionPosition.value/1000);sectionValue.textContent=fmt(value/u,2)+' '+({1:'mm',10:'cm',1000:'m',25.4:'in'}[u]);return{k,value}}
+function eachTriangle(fn){const {v}=model.mesh,t=model.an.t;for(let f=0;f<t.length;f+=3)fn([0,1,2].map(j=>[v[t[f+j]*3],v[t[f+j]*3+1],v[t[f+j]*3+2]]))}
+function crossSectionSegments(){const plane=sectionPlane(),segments=[];eachTriangle(p=>{const hits=[];for(let i=0;i<3;i++){const a=p[i],b=p[(i+1)%3],da=a[plane.k]-plane.value,db=b[plane.k]-plane.value;if((da<0&&db>0)||(da>0&&db<0)){const q=da/(da-db);hits.push(a.map((x,k)=>x+q*(b[k]-x))) }else if(Math.abs(da)<1e-10)hits.push(a)}const uniq=[];for(const q of hits)if(!uniq.some(r=>Math.hypot(...q.map((x,k)=>x-r[k]))<1e-9))uniq.push(q);if(uniq.length===2)segments.push(uniq)});return{plane,segments}}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function exportEditedSTL(){const plane=sectionPlane(),keep=keepSide.value==='positive'?1:-1,triangles=[];eachTriangle(p=>{let poly=p.map(q=>({p:q,d:keep*(q[plane.k]-plane.value)})),out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ina=a.d>=-1e-10,inb=b.d>=-1e-10;if(ina)out.push(a.p);if(ina!==inb){const t=a.d/(a.d-b.d);out.push(a.p.map((x,k)=>x+t*(b.p[k]-x)))}}for(let i=1;i+1<out.length;i++)triangles.push([out[0],out[i],out[i+1]])});if(!triangles.length)throw Error('O corte não deixou triângulos no lado escolhido.');const buf=new ArrayBuffer(84+triangles.length*50),dv=new DataView(buf),name=selectedFile.name.replace(/\.stl$/i,'_cortado');new TextEncoder().encodeInto(name,new Uint8Array(buf,0,80));dv.setUint32(80,triangles.length,true);let o=84;for(const tri of triangles){const[a,b,c]=tri,u=b.map((x,k)=>x-a[k]),v=c.map((x,k)=>x-a[k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;for(const x of n)dv.setFloat32(o,x/l,true),o+=4;for(const p of tri)for(const x of p)dv.setFloat32(o,x,true),o+=4;dv.setUint16(o,0,true);o+=2}downloadBlob(new Blob([buf],{type:'model/stl'}),name+'.stl');setStatus(`STL cortado exportado com ${fmt(triangles.length,0)} triângulos. A superfície do corte fica aberta; use reparo/fechamento no CAD se precisar de um sólido fechado.`,'warn')}
+function exportSectionDXF(){const{plane,segments}=crossSectionSegments();if(!segments.length)throw Error('O plano não cruza a malha nesta posição.');const axes=[[1,2],[0,2],[0,1]][plane.k],u=+$('unit').value,scale=1/u,lines=['0','SECTION','2','ENTITIES'];for(const s of segments){lines.push('0','LINE','8','SECTION','10',String(s[0][axes[0]]*scale),'20',String(s[0][axes[1]]*scale),'30','0','11',String(s[1][axes[0]]*scale),'21',String(s[1][axes[1]]*scale),'31','0')}lines.push('0','ENDSEC','0','EOF');const name=selectedFile.name.replace(/\.stl$/i,'_secao');downloadBlob(new Blob([lines.join('\r\n')+'\r\n'],{type:'application/dxf'}),name+'.dxf');setStatus(`Seção DXF exportada com ${fmt(segments.length,0)} segmentos. As linhas representam os cruzamentos dos triângulos e podem ser unidas no CAD.`,'success')}
+sectionAxis.addEventListener('change',sectionPlane);sectionPosition.addEventListener('input',sectionPlane);cutDownload.addEventListener('click',()=>{try{exportEditedSTL()}catch(e){setStatus(e.message,'error')}});sectionDownload.addEventListener('click',()=>{try{exportSectionDXF()}catch(e){setStatus(e.message,'error')}});
+async function showFile(file){
+  if(!file||busy)return;
+  if(!/\.stl$/i.test(file.name)){setStatus('Selecione um arquivo com extensão .STL.','error');return}
+  if(file.size>MAX_BYTES){setStatus('O arquivo excede o limite de 200 MB.','error');return}
+  stepPreviewData=null;stepMeshBytes=0;stepEdgeBytes=0;activeView='stl';$('viewMode').value='stl';$('viewMode').disabled=true;cadEdgeCount=0;
+  // Arquivos grandes vão direto ao motor local; montar o mapa de adjacência no navegador
+  // pode consumir muita memória e não é necessário para reconstruir/exportar o STEP.
+  if(file.size>12*1024*1024){
+    busy=true;convertBtn.disabled=true;cutDownload.disabled=true;sectionDownload.disabled=true;addMesh.disabled=true;removeElement.disabled=true;removeElementBtn.disabled=true;$('meshToolNote').textContent='Edição e seções ainda não estão disponíveis para malhas grandes.';setStatus('Verificando o STL grande…');
+    try{
+      let count=null,binary=false;
+      if(file.size>=84){const header=await file.slice(0,84).arrayBuffer(),h=new DataView(header),n=h.getUint32(80,true),head=new TextDecoder().decode(new Uint8Array(header,0,5)).toLowerCase();binary=n>0&&(84+n*50===file.size||(head!=='solid'&&84+n*50<=file.size));if(binary)count=n}
+      if(count==null||count>MAX_TRIS){
+        glCount=0;normalCount=0;draw();
+        let previewed=false;
+        if(binary&&count<=MAX_PREVIEW_TRIS&&file.size<=MAX_PREVIEW_BYTES){try{previewed=uploadLargeBinaryPreview(await file.arrayBuffer(),count)}catch{glCount=0;normalCount=0;draw()}}
+        selectedFile=file;model={deferred:true};$('fileName').textContent=file.name;$('fileSize').textContent=fmt(file.size/1048576)+' MB';
+        $('previewStats').textContent=count==null?'STL GRANDE':fmt(count,0)+' TRIÂNGULOS';previewEmpty.classList.toggle('hidden',previewed);if(!previewed)previewEmpty.innerHTML='<div>Prévia detalhada indisponível para esta malha grande</div>';fileInfo.classList.add('show');
+        report.innerHTML=`<li><span>Malha grande</span><b>${count==null?'analisada pelo motor local':fmt(count,0)+' triângulos'}</b></li><li><span>Prévia 3D</span><b>${previewed?'Arestas disponíveis; normais opcionais':'Omitida para poupar memória'}</b></li>`;report.classList.add('show');convertBtn.disabled=false;
+        setStatus(previewed?'Malha grande carregada na prévia. Use “Arestas” e “Normais” para inspecionar os triângulos.':'A prévia detalhada foi omitida para este arquivo. A conversão será feita pelo motor CAD local.',previewed?'info':'warn');return;
+      }
+    }catch(err){resetUI();setStatus(err.message||'Não foi possível ler este STL.','error');return}
+    finally{busy=false}
+  }
+  busy=true;convertBtn.disabled=true;setStatus('Lendo e analisando a malha…');await tick();
+  try{
+    const mesh=buildMesh(readTriangles(await file.arrayBuffer()));await tick();
+    const an=analyze(mesh);
+    selectedFile=file;model={mesh,an};
+    $('fileName').textContent=file.name;$('fileSize').textContent=fmt(file.size/1048576)+' MB';
+    $('previewStats').textContent=fmt(an.t.length/3,0)+' TRIÂNGULOS';
+    $('previewEmpty').classList.add('hidden');fileInfo.classList.add('show');
+    uploadMesh(mesh,an.t);resetView();showReport();
+    cutDownload.disabled=false;sectionDownload.disabled=false;addMesh.disabled=false;updateComponents();sectionPlane();$('meshToolNote').textContent='Cortes, seções e edição de elementos disponíveis para esta malha.';
+    convertBtn.disabled=false;
+    const warns=[];
+    if(an.surfaces.length)warns.push(`${an.surfaces.length} parte(s) não fechada(s) ou com arestas duplicadas serão exportadas como superfície, não como sólido.`);
+    if(mesh.degenerate)warns.push(`${fmt(mesh.degenerate,0)} triângulo(s) degenerado(s) foram descartados.`);
+    if(warns.length)setStatus(warns.join(' '),'warn');else clearStatus();
+  }catch(err){resetUI();setStatus(err.message||'Não foi possível ler este STL.','error')}
+  finally{busy=false}
+}
+function showReport(){
+  const {mesh,an}=model,u=+$('unit').value,d=[0,1,2].map(k=>(mesh.max[k]-mesh.min[k])/u);
+  const rows=[['Dimensões (X × Y × Z)',d.map(x=>fmt(x,2)).join(' × ')+' '+({1:'mm',10:'cm',1000:'m',25.4:'in'}[u])],
+    ['Corpos sólidos',fmt(an.solids.length,0)+(an.voidCount?` (${an.voidCount} cavidade${an.voidCount>1?'s':''})`:'')],
+    ['Superfícies abertas',fmt(an.surfaces.length,0)]];
+  if(an.solids.length)rows.push(['Volume',fmt(an.volume/u**3,2)+' '+({1:'mm³',10:'cm³',1000:'m³',25.4:'in³'}[u])]);
+  report.innerHTML=rows.map(r=>`<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('');report.classList.add('show');
+}
+async function setPreviewMode(mode){
+  if(!model)return;
+  if(mode==='step'){
+    if(!stepPreviewData)throw Error('A prévia do STEP ainda não foi gerada.');
+    if(activeView==='stl')stlShowEdges=showEdges.checked;
+    showEdges.checked=false;
+    const meshBuffer=stepPreviewData.slice(0,stepMeshBytes),nt=new DataView(meshBuffer).getUint32(80,true);
+    if(nt>MAX_PREVIEW_TRIS||meshBuffer.byteLength>MAX_PREVIEW_BYTES)throw Error('A triangulação do STEP excede o limite de memória da prévia. O arquivo STEP foi baixado normalmente.');
+    const edgeBuffer=stepPreviewData.slice(stepMeshBytes,stepMeshBytes+stepEdgeBytes);
+    uploadLargeBinaryPreview(meshBuffer,nt,edgeBuffer);activeView='step';$('previewStats').textContent=`STEP · ${fmt(nt,0)} triângulos de exibição`;
+  }else{
+    activeView='stl';cadEdgeCount=0;
+    showEdges.checked=stlShowEdges;
+    if(model.deferred){const buffer=await selectedFile.arrayBuffer(),dv=new DataView(buffer),nt=dv.getUint32(80,true);if(!uploadLargeBinaryPreview(buffer,nt))throw Error('A prévia do STL original excede os limites de memória.');$('previewStats').textContent=`STL · ${fmt(nt,0)} triângulos`}
+    else{uploadMesh(model.mesh,model.an.t);$('previewStats').textContent=`STL · ${fmt(model.an.t.length/3,0)} triângulos`}
+  }
+  draw();
+}
+$('viewMode').addEventListener('change',async e=>{try{await setPreviewMode(e.target.value)}catch(err){e.target.value=activeView;setStatus(err.message,'warn')}});
+$('unit').addEventListener('change',()=>{if(model&&!model.deferred)showReport()});
+$('browseBtn').addEventListener('click',()=>input.click());
+input.addEventListener('change',e=>showFile(e.target.files[0]));
+$('removeFile').addEventListener('click',()=>{if(!busy)resetUI()});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',e=>showFile(e.dataTransfer.files[0]));
+// soltar o arquivo em qualquer lugar da página não deve abrir o STL no navegador
+['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{if(!drop.contains(e.target))e.preventDefault()}));
+
+/* ───────────── Reconstrução local do STEP ───────────── */
+/* ───────────── Fallback B-rep facetado para malhas menores ───────────── */
+/* ───────────── Geração do STEP ───────────── */
+function real(n){let s=Number(n.toPrecision(12)).toString().replace('e','E').replace('E+','E');if(!/[.E]/.test(s))s+='.0';else if(/^-?\d+E/.test(s))s=s.replace('E','.E');return s==='-0.0'?'0.0':s}
+function stepStr(s){
+  let o='';
+  for(const ch of String(s).slice(0,80)){
+    const c=ch.codePointAt(0);
+    if(ch==="'")o+="''";else if(ch==='\\')o+='\\\\';else if(c<32)o+=' ';
+    else if(c<127)o+=ch;else if(c<=0xFFFF)o+='\\X2\\'+c.toString(16).toUpperCase().padStart(4,'0')+'\\X0\\';
+    else o+='\\X4\\'+c.toString(16).toUpperCase().padStart(8,'0')+'\\X0\\';
+  }
+  return o;
+}
+async function buildStep(model,baseName,scale,onProgress){
+  const {mesh,an}=model,v=mesh.v,t=an.t,parts=[];let buf='',id=0;
+  const E=s=>{buf+='#'+(++id)+'='+s+';\n';if(buf.length>1<<20){parts.push(buf);buf=''}return id};
+  const label=stepStr(baseName),list=ids=>{let s='(';for(let i=0;i<ids.length;i++){if(i)s+=(i%12===0?',\n ':',');s+='#'+ids[i]}return s+')'};
+  const ctx0=E("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");
+  E(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#${ctx0})`);
+  const pctx=E(`PRODUCT_CONTEXT('',#${ctx0},'mechanical')`),prod=E(`PRODUCT('${label}','${label}','',(#${pctx}))`);
+  E(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#${prod}))`);
+  const pdf=E(`PRODUCT_DEFINITION_FORMATION('','',#${prod})`),dctx=E(`PRODUCT_DEFINITION_CONTEXT('part definition',#${ctx0},'design')`),
+    pd=E(`PRODUCT_DEFINITION('design','',#${pdf},#${dctx})`),pds=E(`PRODUCT_DEFINITION_SHAPE('','',#${pd})`);
+  const lu=E('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))'),au=E('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))'),su=E('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())'),
+    unc=E(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-6),#${lu},'distance_accuracy_value','')`),
+    rctx=E(`(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#${unc}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#${lu},#${au},#${su}))REPRESENTATION_CONTEXT('','3D'))`);
+  const o=E("CARTESIAN_POINT('',(0.0,0.0,0.0))"),zd=E("DIRECTION('',(0.0,0.0,1.0))"),xd=E("DIRECTION('',(1.0,0.0,0.0))"),axis=E(`AXIS2_PLACEMENT_3D('',#${o},#${zd},#${xd})`);
+  // pontos
+  const nv=v.length/3,pid=new Int32Array(nv);
+  for(let i=0;i<nv;i++){
+    pid[i]=E(`CARTESIAN_POINT('',(${real(v[i*3]*scale)},${real(v[i*3+1]*scale)},${real(v[i*3+2]*scale)}))`);
+    if(i%40000===39999){onProgress(.05+.3*i/nv);await tick()}
+  }
+  let done=0;const total=t.length/3;
+  const faceIds=async faces=>{
+    const out=[];
+    for(const f of faces){
+      // cada face recebe seu plano (normal pela regra da mão direita; direção de referência = 1ª aresta)
+      const ia=t[f*3]*3,ib=t[f*3+1]*3,ic=t[f*3+2]*3,
+        ux=v[ib]-v[ia],uy=v[ib+1]-v[ia+1],uz=v[ib+2]-v[ia+2],wx=v[ic]-v[ia],wy=v[ic+1]-v[ia+1],wz=v[ic+2]-v[ia+2];
+      let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const nl=Math.hypot(nx,ny,nz)||1,ul=Math.hypot(ux,uy,uz)||1;
+      const nd=E(`DIRECTION('',(${real(nx/nl)},${real(ny/nl)},${real(nz/nl)}))`),rd=E(`DIRECTION('',(${real(ux/ul)},${real(uy/ul)},${real(uz/ul)}))`),
+        ax=E(`AXIS2_PLACEMENT_3D('',#${pid[t[f*3]]},#${nd},#${rd})`),pl=E(`PLANE('',#${ax})`),
+        loop=E(`POLY_LOOP('',(#${pid[t[f*3]]},#${pid[t[f*3+1]]},#${pid[t[f*3+2]]}))`),bound=E(`FACE_OUTER_BOUND('',#${loop},.T.)`);
+      out.push(E(`FACE_SURFACE('',(#${bound}),#${pl},.T.)`));
+      if(++done%30000===0){onProgress(.35+.6*done/total);await tick()}
+    }
+    return out;
+  };
+  const items=[axis];let nSolids=0,nSurf=0,hasVoid=false;
+  for(const s of an.solids){
+    const shell=E(`CLOSED_SHELL('',${list(await faceIds(s.faces))})`);
+    if(s.voids.length){
+      hasVoid=true;
+      const vs=[];
+      for(const w of s.voids){const sh=E(`CLOSED_SHELL('',${list(await faceIds(w.faces))})`);vs.push(E(`ORIENTED_CLOSED_SHELL('',*,#${sh},.F.)`))}
+      items.push(E(`BREP_WITH_VOIDS('${label}',#${shell},${list(vs)})`));
+    }else items.push(E(`FACETED_BREP('${label}',#${shell})`));
+    nSolids++;
+  }
+  for(const faces of an.surfaces){
+    const shell=E(`OPEN_SHELL('',${list(await faceIds(faces))})`);
+    items.push(E(`SHELL_BASED_SURFACE_MODEL('${label}',(#${shell}))`));nSurf++;
+  }
+  const repType=(nSurf||hasVoid)?'SHAPE_REPRESENTATION':'FACETED_BREP_SHAPE_REPRESENTATION';
+  const rep=E(`${repType}('${label}',${list(items)},#${rctx})`);
+  E(`SHAPE_DEFINITION_REPRESENTATION(#${pds},#${rep})`);
+  const stamp=new Date().toISOString().slice(0,19),
+    header=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Forma STL to STEP'),'2;1');\nFILE_NAME('${label}.step','${stamp}',('Forma'),('Forma'),'Forma HTML converter','Forma','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 3 1 1 }'));\nENDSEC;\nDATA;\n`;
+  parts.push(buf);
+  onProgress(1);
+  return {blob:new Blob([header,...parts,'ENDSEC;\nEND-ISO-10303-21;\n'],{type:'application/step'}),nSolids,nSurf};
+}
+convertBtn.addEventListener('click',async()=>{
+  if(!selectedFile||!model||busy)return;
+  busy=true;convertBtn.disabled=true;convertBtn.textContent='Reconstruindo…';setStatus('Reconstruindo superfícies CAD no computador. Malhas grandes podem levar alguns minutos…');setProgress(.02);await tick();
+  try{
+    const base=selectedFile.name.replace(/\.stl$/i,''),scale=+$('unit').value;
+    const response=await fetch(`/convert?unit=${encodeURIComponent(scale)}&name=${encodeURIComponent(base)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:selectedFile});
+    if(!response.ok)throw Error(await response.text()||'Não foi possível reconstruir este STL.');
+    setProgress(.92);
+    const blob=await response.blob(),statsText=response.headers.get('X-Forma-Stats')||'',stats=statsText?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(statsText),c=>c.charCodeAt(0)))):{};
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=base+'.step';document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    let previewMessage='';
+    try{
+      setStatus('STEP baixado. Preparando a prévia das faces CAD…','info');
+      const pr=await fetch('/step-preview',{method:'POST',headers:{'Content-Type':'application/step'},body:blob});
+      if(!pr.ok)throw Error((await pr.text())||'Falha ao preparar a prévia STEP.');
+      stepPreviewData=await pr.arrayBuffer();stepMeshBytes=+(pr.headers.get('X-Forma-Mesh-Bytes')||0);stepEdgeBytes=+(pr.headers.get('X-Forma-Edges-Bytes')||0);
+      const tri=new DataView(stepPreviewData).getUint32(80,true);
+      if(!stepMeshBytes||tri>MAX_PREVIEW_TRIS||stepMeshBytes>MAX_PREVIEW_BYTES)throw Error('O STEP foi criado, mas sua malha excede o limite de memória da prévia.');
+      $('viewMode').disabled=false;$('viewMode').value='step';await setPreviewMode('step');
+      const faceCount=pr.headers.get('X-Forma-Faces');if(faceCount)report.innerHTML+=`<li><span>Faces B-rep no STEP</span><b>${fmt(+faceCount,0)}</b></li>`;
+      previewMessage=` Prévia STEP pronta: ${fmt(+faceCount||0,0)} faces CAD, com as arestas B-rep destacadas em laranja. Use o seletor para alternar com o STL original.`;
+    }catch(previewErr){$('viewMode').disabled=true;previewMessage=` O STEP foi baixado, mas a prévia CAD não ficou disponível: ${previewErr.message}`}
+    const recovered=[];
+    if(stats.smoothBuiltPlanes)recovered.push(`${stats.smoothBuiltPlanes} plano(s)`);
+    if(stats.smoothBuiltCylinders)recovered.push(`${stats.smoothBuiltCylinders} cilindro(s)`);
+    if(stats.smoothBuiltCones)recovered.push(`${stats.smoothBuiltCones} cone(s)`);
+    if(stats.smoothBuiltTori)recovered.push(`${stats.smoothBuiltTori} toro(s)`);
+    if(stats.smoothBuiltSpheres)recovered.push(`${stats.smoothBuiltSpheres} esfera(s)`);
+    if(stats.smoothBuiltFillets)recovered.push(`${stats.smoothBuiltFillets} filete(s)`);
+    const facets=stats.smoothFacetFaces||0,summary=recovered.length?recovered.join(', '):'nenhuma superfície analítica reconhecida';
+    const resultRows=[];
+    if(stats.facesAfterSmooth!=null)resultRows.push(['Faces STEP',fmt(stats.facesAfterSmooth,0)]);
+    for(const [label,value] of [['Planos',stats.smoothBuiltPlanes],['Cilindros',stats.smoothBuiltCylinders],['Cones',stats.smoothBuiltCones],['Toros',stats.smoothBuiltTori],['Esferas',stats.smoothBuiltSpheres],['Filetes',stats.smoothBuiltFillets]])if(value)resultRows.push([label,fmt(value,0)]);
+    if(facets)resultRows.push(['Faces facetadas',fmt(facets,0)]);
+    if(resultRows.length){report.innerHTML+=resultRows.map(r=>`<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('');report.classList.add('show')}
+    const msg=`Conversão concluída (${fmt(blob.size/1048576)} MB): ${stats.solids||0} sólido(s), ${summary}${facets?`; ${facets} face(s) permaneceram facetadas`:''}. O STEP foi baixado.${previewMessage}`;
+    setStatus((stats.warningCount||0)?msg+` O motor registrou ${fmt(stats.warningCount,0)} aviso(s); confira se a peça abriu corretamente no CAD.`:msg,(stats.warningCount||0)?'warn':'success');
+  }catch(err){
+    if(!model.deferred){
+      setStatus('A reconstrução analítica não ficou válida. Gerando o STEP facetado de contingência…','warn');await tick();
+      try{
+        const base=selectedFile.name.replace(/\.stl$/i,''),scale=+$('unit').value,{blob}=await buildStep(model,base,scale,setProgress);
+        const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=base+'.step';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        report.innerHTML+='<li><span>Modo de saída</span><b>Fallback facetado</b></li>';
+        setStatus(`A geometria analítica não passou na verificação. Foi baixado um STEP facetado válido (${fmt(blob.size/1048576)} MB); cada triângulo permanece como face plana.`,'warn');
+      }catch(fallbackErr){setStatus(fallbackErr.message||err.message||'Não foi possível converter esta malha.','error')}
+    }else setStatus(err.message||'Não foi possível converter esta malha.','error');
+  }
+  finally{busy=false;setProgress(null);convertBtn.disabled=!selectedFile;convertBtn.innerHTML='Converter para STEP <span aria-hidden="true">→</span>'}
+});
+</script>
+</body>
+</html>

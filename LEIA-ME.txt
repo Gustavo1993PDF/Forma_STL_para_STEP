@@ -1,0 +1,58 @@
+FORMA — STL PARA STEP COM RECONSTRUÇÃO GEOMÉTRICA
+
+COMO INICIAR
+1. Extraia o ZIP inteiro para uma pasta.
+2. No Windows 10/11, dê dois cliques em Iniciar_Conversor.bat.
+3. Selecione ou arraste um STL, escolha a unidade e clique em Converter para STEP.
+4. A conversão e o arquivo ficam no computador. O navegador fala somente com
+   o servidor local em 127.0.0.1; nenhum STL é enviado para a internet.
+
+O QUE ESTA VERSÃO FAZ
+- Reconstrói STEP B-rep com o motor stl2step 1.11.0 e OpenCascade 8.0.1.
+- No modo TrueForm, tenta recuperar superfícies analíticas: planos, cilindros,
+  cones, filetes e, em geometrias compatíveis, toros e esferas.
+- Mantém como faces facetadas as regiões que não passam na certificação
+  geométrica, para preservar a peça em vez de inventar uma superfície.
+- A tolerância de ajuste é automática. O motor usa paralelismo automático. A saída STEP é em milímetros; a prévia reimporta o STEP para validação.
+- Preserva vários corpos e reporta avisos. Peças abertas podem continuar sendo
+  exportadas como cascas, sem garantia de sólido fechado.
+- Na prévia STL, “Triângulos” mostra as arestas de cada triângulo (ativado por
+  padrão); “Normais” mostra um vetor por triângulo (opcional).
+- Depois de converter, o seletor alterna entre “STL original” e “STEP gerado”.
+  Na vista STEP, “Triângulos” começa desativado: o OpenCascade triangula as
+  faces B-rep apenas para desenhá-las. As arestas CAD exatas aparecem em laranja.
+  O número de triângulos da prévia não indica que o STEP seja facetado.
+- STL binário grande também pode aparecer na prévia até 1,2 milhão de
+  triângulos e 64 MB. Acima desses limites, a prévia é omitida para poupar
+  memória; a conversão continua disponível.
+- Para malhas de até 300 mil triângulos: cortar por plano X/Y/Z e baixar STL,
+  gerar seção DXF como segmentos de linha, adicionar outro STL como corpo
+  independente e remover um corpo/superfície desconectado.
+- O corte exportado não fecha a face nova. Adicionar outro STL não executa
+  união booleana. As medidas exibidas são as dimensões gerais do modelo.
+- A prévia STEP é limitada a 1,2 milhão de triângulos e 64 MB de malha. Acima
+  disso, o STEP é baixado, mas não aparece no visualizador.
+- Ainda não há medição ponto a ponto ou ferramentas para criar/remover formas
+  primitivas.
+- Até 200 MB por STL.
+
+LIMITES
+- A malha não guarda toda a intenção de projeto. Os resultados analíticos
+  dependem da qualidade/resolução do STL e da geometria reconhecida pelo motor.
+- Formas livres ou digitalizações ruidosas podem continuar facetadas.
+- O STEP contém faces B-rep editáveis no CAD, mas não recupera esboços, cotas ou
+  a árvore paramétrica original.
+- O conversor é iniciado pelo arquivo .bat. Abrir index.html diretamente não
+  inicia o servidor local necessário.
+- Para encerrar o servidor local, feche o processo oculto "Windows PowerShell"
+  iniciado pelo arquivo .bat; ele também encerra sozinho após 30 minutos sem uso.
+
+LICENÇAS
+- stl2step: MIT; texto incluído em engine/LICENSE-stl2step.txt.
+- OpenCascade Technology (OCCT): LGPL-2.1 com exceção; texto incluído em
+  engine/LICENSE-OCCT.txt. O motor e as bibliotecas OCCT são redistribuídos
+  sem modificação.
+
+VALIDAÇÃO DESTE PACOTE
+Consulte VALIDACAO.txt para os resultados medidos, incluindo o cilindro
+OpenCascade, a peça mecânica, o MiniBabyCat e o status do Skull Bowl.
